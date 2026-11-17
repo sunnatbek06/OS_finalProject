@@ -1,0 +1,34 @@
+name: Modular low-level implementation
+on:
+  push:
+    branches: [main, 'feature/**']
+  pull_request:
+  workflow_dispatch:
+jobs:
+  modular:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure and build both implementations
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
+          cmake --build build -j2
+      - name: Unit tests and CLI rejection checks
+        run: |
+          python3 -m unittest discover -s tests -v
+          python3 scripts/check_cli.py build/spacecraft_sim_modular
+      - name: Validate all policies and measured service
+        run: |
+          mkdir -p modular-results
+          for policy in dynamic static equal inverted; do
+            timeout 45s build/spacecraft_sim_modular --duration 9 --policy "$policy" --emergency-interval 100 --run-id "modular_$policy" > "modular-results/$policy.csv" 2> "modular-results/$policy.txt"
+            python3 scripts/validate_evidence.py "modular-results/$policy.csv" "modular-results/$policy.txt" --duration 9
+          done
+          timeout 45s build/spacecraft_sim_modular --duration 9 --service-us 20000 --emergency-interval 100 --run-id modular_service > modular-results/service.csv 2> modular-results/service.txt
+          python3 scripts/validate_evidence.py modular-results/service.csv modular-results/service.txt --duration 9
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: modular-smoke-evidence
+          path: modular-results/
