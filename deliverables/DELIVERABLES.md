@@ -59,3 +59,7 @@ The dated PDFs and original experiment evidence describe the first implementatio
 - [Raw Linux modular traces](../evidence/modular/linux/)
 - [Original Linux CI artifact](../evidence/modular/linux-smoke.zip)
 - [Linux CI build and test log](../evidence/modular/linux-ci.log)
+
+## Contribution update — 17 November 2026
+
+The user has supplied each member's contribution description; see the updated [contribution record](../docs/CONTRIBUTIONS.md). These are user-confirmed descriptions, without supplied individual work dates or commit-level attribution. The original rubric and final team signoff remain pending. Earlier PDF/ZIP snapshots retain their original review-date wording.
