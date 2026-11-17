@@ -53,3 +53,9 @@ Original course rubric, individual member contributions and final team signoff r
 - [Verification record](../evidence/modular/VERIFICATION.md)
 
 The dated PDFs and original experiment evidence describe the first implementation.
+
+- [Download complete modular code and evidence ZIP](FreeRTOS_Modular_Low_Level_Code.zip)
+- [ZIP SHA256 checksum](FreeRTOS_Modular_Low_Level_Code.zip.sha256)
+- [Raw Linux modular traces](../evidence/modular/linux/)
+- [Original Linux CI artifact](../evidence/modular/linux-smoke.zip)
+- [Linux CI build and test log](../evidence/modular/linux-ci.log)
