@@ -110,3 +110,9 @@ The validator is a trace-consistency check. Because the simulator does not expor
 The kernel tag is V11.1.0, resolved commit `dbf70559b27d39c1fdb68dfb9a32140b6a6777a0`. The application links the real kernel, POSIX port, heap_4, pthreads and libm. It enables preemption, time slicing, seven priorities, stack/malloc hooks and dynamic allocation. Software timers are disabled.
 
 Future improvements include absolute periodic release with overrun counters, per-message IDs in CSV, enqueue/dequeue high-water counters, acknowledged task shutdown and interrupt-origin emergency injection. These are extensions, not features claimed by the present implementation.
+
+## 11. Second code version
+
+A separate modular implementation is now available as `spacecraft_sim_modular`.
+See [its complete file map, contracts and build guide](LOW_LEVEL_CODE_VERSION.md).
+Original measurements above remain attributed to the original executable.

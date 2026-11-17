@@ -23,3 +23,11 @@ endif()
 add_executable(spacecraft_sim src/main.c)
 target_link_libraries(spacecraft_sim PRIVATE freertos_kernel Threads::Threads m)
 target_compile_options(spacecraft_sim PRIVATE -Wall -Wextra -Wpedantic)
+
+# Separate low-level implementation; the original executable remains available.
+add_executable(spacecraft_sim_modular
+  src/modular/main.c src/modular/config.c src/modular/runtime.c
+  src/modular/producers.c src/modular/workers.c src/modular/mission.c
+  src/modular/logging.c src/modular/workload.c)
+target_link_libraries(spacecraft_sim_modular PRIVATE freertos_kernel Threads::Threads m)
+target_compile_options(spacecraft_sim_modular PRIVATE -Wall -Wextra -Wpedantic)

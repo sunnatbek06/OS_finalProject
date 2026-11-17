@@ -45,3 +45,11 @@ Original course rubric, individual member contributions and final team signoff r
 - [Full rerun CI](https://github.com/sunnatbek06/FreeRTOSproject/actions/runs/43622890428).
 - [Contention CI](https://github.com/sunnatbek06/FreeRTOSproject/actions/runs/43622890473).
 - [Notion project and collaboration home](https://app.notion.com/p/4188c3a60ac581cb90f6cc8691c96392). The page is private until the user shares it with teammates. It contains a dated automated-work log, verified results and contribution-confirmation steps.
+
+## Modular low-level code supplement — 17 November 2026
+
+- [Complete code and module map](../src/modular/README.md)
+- [Detailed design and build guide](../docs/LOW_LEVEL_CODE_VERSION.md)
+- [Verification record](../evidence/modular/VERIFICATION.md)
+
+The dated PDFs and original experiment evidence describe the first implementation.
