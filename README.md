@@ -1,56 +1,59 @@
-# FreeRTOS spacecraft communication simulator
+# FreeRTOS spacecraft communications simulator
 
-An educational host application using real FreeRTOS tasks, queues and priorities across launch, ascent and orbit insertion.
+Run a spacecraft mission with synthetic telemetry, ground commands, and emergency traffic. The host simulator runs real FreeRTOS tasks and queues. The simulator, experiment runner, trace analyzer, validator, and tests are written in C.
 
-## Assessment package
+## Run the investor demo
 
-Start with [the deliverables index](deliverables/DELIVERABLES.md). It links the technical report, high-level and low-level designs, implementation guide, test evidence, presentation, speaker notes and preserved experiments.
+Build on [Linux or Windows](docs/IMPLEMENTATION_GUIDE.md), then run one of these commands from the project root.
 
-## Verified status - 15 November 2026
+| Linux | Windows PowerShell |
+| --- | --- |
+| `./build/spacecraft_tools demo` | `.\build\Release\spacecraft_tools.exe demo` |
 
-- Linux Debug build, real simulator smoke test and 12 analysis/evidence unit tests passed.
-- Twelve invalid executable CLI cases were rejected as expected.
-- [Full 27-run rerun](https://github.com/sunnatbek06/FreeRTOSproject/actions/runs/43622890428) passed.
-- [18 supplementary contention runs](https://github.com/sunnatbek06/FreeRTOSproject/actions/runs/43622890473) passed.
-- All 72 preserved traces, including the earlier 27-run suite, passed independent counter and lifecycle checks.
-- Tested C source revision: `1abe724835a4779390df2b0b9cc7e73e281a413e`. Documentation/evidence packaging commits preserve that C source.
+Open `results/demo/index.html` in a browser. It shows phase changes, simulated queues, deadline performance, and raw evidence from two fresh runs using dynamic and static scheduling. The output also works offline. See the [presentation guide](docs/INVESTOR_DEMO.md).
 
-The original loop workload gives almost entirely zero-tick latencies and cannot establish policy superiority. Added CPU demand exposes queueing and deadline misses. Dynamic priorities avoid measured misses in these cases but delay sources and reduce offered traffic. See the [technical report](docs/TECHNICAL_REPORT.md) for numbers and limitations.
+For an already-built package, download the artifact for your OS from the [Native C simulator workflow](https://github.com/sunnatbek06/FreeRTOSproject/actions/workflows/modular.yml) and open `demo/index.html`. The package also contains both executables for rerunning the demonstration.
 
-## Build and run in Linux
+## Build and test
 
-```
-sudo apt-get update
-sudo apt-get install -y build-essential cmake ninja-build git python3
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
-cmake --build build -j2
-python3 -m unittest discover -s tests -v
-python3 scripts/check_cli.py build/spacecraft_sim
-mkdir -p results/smoke
-./build/spacecraft_sim --duration 9 --policy dynamic --run-id smoke01 > results/smoke/events.csv 2> results/smoke/diagnostics.txt
-python3 scripts/validate_evidence.py results/smoke/events.csv results/smoke/diagnostics.txt --duration 9
+### Linux
+
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --parallel
+ctest --test-dir build --output-on-failure
 ```
 
-CMake downloads FreeRTOS-Kernel V11.1.0. Offline builds can use `-DFREERTOS_KERNEL_PATH=/absolute/path/to/kernel`. The project restricts simulator execution to Linux. macOS development, Linux execution and all reproduction commands are covered in the [implementation guide](docs/IMPLEMENTATION_GUIDE.md).
+### Windows
 
-## Experiments and analysis
+Use Visual Studio 2022 Build Tools with **Desktop development with C++** installed. The project compiles as C with the MSVC toolchain.
 
+```powershell
+cmake -S . -B build -G "Visual Studio 17 2022" -A x64
+cmake --build build --config Release --parallel
+ctest --test-dir build -C Release --output-on-failure
 ```
-python3 scripts/run_matrix.py --duration 60 --repetitions 3 --output results/full
-python3 scripts/run_contention.py --repetitions 3 --output results/contention
-python3 tools/review_results.py
+
+CMake requires version 3.20 or newer. The first configuration fetches FreeRTOS-Kernel V11.1.0. For an offline build, add `-DFREERTOS_KERNEL_PATH=/path/to/FreeRTOS-Kernel` and use a local copy of that release. Linux and Windows tests live in [tests/linux](tests/linux) and [tests/windows](tests/windows). [macOS setup](docs/MACOS_SETUP.md) covers native evidence tools and using a Linux guest for the scheduler.
+
+## Evidence and experiments
+
+```sh
+./build/spacecraft_tools matrix --duration 60 --repetitions 3 --output results/full
+./build/spacecraft_tools contention --repetitions 3 --output results/contention
+./build/spacecraft_tools review . results/review
 ```
 
-The first command runs E1-E9. The second runs separate C1-C6 CPU-demand cases. The third extracts the preserved evidence archives if needed, independently validates all 72 traces and rebuilds the run/phase/pooled assessment tables. [Protocol](docs/EXPERIMENTS.md).
+The first two commands generate fresh traces. The third reviews 72 preserved Linux traces and rebuilds the phase, run and pooled tables under `results/review`. The [experiment protocol](docs/EXPERIMENTS.md), [original assessment package](deliverables/DELIVERABLES.md), and [historical verification](evidence/modular/VERIFICATION.md) preserve their original evidence.
 
-The simulator uses nominal kernel ticks, synthetic messages and POSIX process termination. It includes no radio or flight hardware. Native Mac simulator execution and target timing remain unverified. Queue depth is sampled, emergency latency excludes delayed fault-source release, and relative producer delays change offered traffic under load.
+A host tick is a nominal one-millisecond measurement interval. Queue peaks are sampled, deadlines apply to synthetic messages, and emergency latency starts when the simulator releases a fault. Results describe the runs and hosts that produced them. [Implementation guide](docs/IMPLEMENTATION_GUIDE.md).
 
-## Team and collaboration
+## Team
 
 | Member | Student ID |
-|---|---|
+| --- | --- |
 | Esonov Sunnatbek Saydulla Ugli | 202412372 |
 | Singla Vaidant | 202608452 |
 | Rajbhandari Kusum | 202512310 |
 
-[Notion project and collaboration home](https://app.notion.com/p/4188c3a60ac581cb90f6cc8691c96392). [Contribution record](docs/CONTRIBUTIONS.md). Individual contributions, original assignment-rubric compliance and final team review require confirmation. Historical meetings and student credit have not been invented.
+[Project workspace](https://app.notion.com/p/4188c3a60ac581cb90f6cc8691c96392) · [Contribution record](docs/CONTRIBUTIONS.md)

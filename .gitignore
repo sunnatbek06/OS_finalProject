@@ -1,9 +1,10 @@
-build/
-results/*.csv
-results/*.txt
+/build/
+/build-*/
+/results/*
+!/results/.gitkeep
 __pycache__/
 *.py[cod]
 .DS_Store
-evidence/full/
-evidence/final/
-evidence/contention/
+/evidence/full/
+/evidence/final/
+/evidence/contention/

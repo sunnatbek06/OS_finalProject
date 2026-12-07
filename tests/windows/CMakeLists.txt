@@ -1,0 +1,6 @@
+include(../common/register.cmake)
+add_platform_tests(windows)
+add_mission(windows_dynamic dynamic 0 16 100 ON)
+add_mission(windows_static static 0 16 3000 OFF)
+add_mission(windows_equal equal 0 16 100 OFF)
+add_mission(windows_inverted_service inverted 20000 2 100 ON)

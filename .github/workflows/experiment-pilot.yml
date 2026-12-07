@@ -11,13 +11,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install dependencies
-        run: sudo apt-get update && sudo apt-get install -y build-essential cmake ninja-build git python3
+        run: sudo apt-get update && sudo apt-get install -y build-essential cmake ninja-build git
       - name: Build real FreeRTOS simulator
         run: |
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
           cmake --build build -j2
       - name: Execute 9 pilot scenarios
-        run: python3 scripts/run_matrix.py --executable build/spacecraft_sim --duration 9 --repetitions 1 --output results/pilot
+        run: build/spacecraft_tools matrix --executable build/spacecraft_sim --duration 9 --repetitions 1 --output results/pilot
       - name: Check evidence files
         run: |
           test "$(find results/pilot -maxdepth 1 -name 'E*.csv' | wc -l)" -eq 9

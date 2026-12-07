@@ -1,5 +1,7 @@
 # Modular low-level code version
 
+> Historical implementation record. For the active Windows and Linux builds, shutdown protocol, and C tools, see the [current implementation guide](IMPLEMENTATION_GUIDE.md).
+
 Review supplement — 17 November 2026.
 
 This is a complete second implementation of the simulator, built as
@@ -97,19 +99,19 @@ From the repository root:
 ```sh
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
 cmake --build build --target spacecraft_sim_modular -j2
-python3 -m unittest discover -s tests -v
-python3 scripts/check_cli.py build/spacecraft_sim_modular
+ctest --test-dir build --output-on-failure
+./build/spacecraft_tools check-cli build/spacecraft_sim_modular
 mkdir -p results/modular
 ./build/spacecraft_sim_modular --duration 9 --policy dynamic --emergency-interval 100 --run-id modular_demo > results/modular/events.csv 2> results/modular/diagnostics.txt
-python3 scripts/validate_evidence.py results/modular/events.csv results/modular/diagnostics.txt --duration 9
-python3 scripts/analyze.py results/modular/events.csv results/modular/summary.csv
+./build/spacecraft_tools validate results/modular/events.csv results/modular/diagnostics.txt --duration 9
+./build/spacecraft_tools analyze results/modular/events.csv results/modular/summary.csv
 ```
 
 All existing CLI options and the eight-column CSV schema are retained. To run
 a new full experiment matrix, use a distinct output directory:
 
 ```sh
-python3 scripts/run_matrix.py --executable build/spacecraft_sim_modular --duration 60 --repetitions 3 --output results/modular-matrix
+./build/spacecraft_tools matrix --executable build/spacecraft_sim_modular --duration 60 --repetitions 3 --output results/modular-matrix
 ```
 
 Do not substitute original evidence for runs of this executable. The macOS

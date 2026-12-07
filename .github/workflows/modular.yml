@@ -1,34 +1,47 @@
-name: Modular low-level implementation
+name: Native C simulator
 on:
   push:
     branches: [main, 'feature/**']
   pull_request:
   workflow_dispatch:
+
 jobs:
-  modular:
-    runs-on: ubuntu-22.04
-    timeout-minutes: 10
+  native:
+    name: ${{ matrix.platform }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: Linux
+            runner: ubuntu-24.04
+            suite: linux
+          - platform: Windows
+            runner: windows-2022
+            suite: windows
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
-      - name: Configure and build both implementations
-        run: |
-          cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
-          cmake --build build -j2
-      - name: Unit tests and CLI rejection checks
-        run: |
-          python3 -m unittest discover -s tests -v
-          python3 scripts/check_cli.py build/spacecraft_sim_modular
-      - name: Validate all policies and measured service
-        run: |
-          mkdir -p modular-results
-          for policy in dynamic static equal inverted; do
-            timeout 45s build/spacecraft_sim_modular --duration 9 --policy "$policy" --emergency-interval 100 --run-id "modular_$policy" > "modular-results/$policy.csv" 2> "modular-results/$policy.txt"
-            python3 scripts/validate_evidence.py "modular-results/$policy.csv" "modular-results/$policy.txt" --duration 9
-          done
-          timeout 45s build/spacecraft_sim_modular --duration 9 --service-us 20000 --emergency-interval 100 --run-id modular_service > modular-results/service.csv 2> modular-results/service.txt
-          python3 scripts/validate_evidence.py modular-results/service.csv modular-results/service.txt --duration 9
+      - name: Configure native FreeRTOS port
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - name: Build simulator and tools
+        run: cmake --build build --config Release --parallel 2
+      - name: Run C tests and actual mission scenarios
+        run: ctest --test-dir build -C Release --parallel 3 --output-on-failure
+      - name: Package the simulator and demo
+        if: success()
+        run: cmake -DBUILD_DIR=build -DCONFIG=Release -DPLATFORM=${{ matrix.suite }} -P cmake/package.cmake
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: modular-smoke-evidence
-          path: modular-results/
+          name: spacecraft-${{ matrix.suite }}
+          path: build/package/
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-evidence-${{ matrix.suite }}
+          path: |
+            build/tests/${{ matrix.suite }}/evidence/
+            build/Testing/Temporary/LastTest.log
+          if-no-files-found: ignore

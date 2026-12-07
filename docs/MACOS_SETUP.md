@@ -1,9 +1,14 @@
-# macOS development setup
+# macOS setup
 
-Use macOS for editing, reviewing documents and Python analysis. Run the simulator in Ubuntu 22.04 through a Linux VM/container or GitHub Actions. No Linux runtime was installed on the development Mac during this review, so native/local simulator execution is not claimed.
+Use a Linux VM, container with a Linux kernel, or the project's GitHub Actions Linux runner for scheduler execution. The native simulator build targets Windows and Linux.
 
-The repository deliberately rejects native Apple builds in CMake. Upstream V11.1.0 POSIX code contains Apple-specific branches, but this project has not validated them. The Linux-only project configuration should not be interpreted as blanket upstream macOS incompatibility.
+Build and verify the portable C analysis tools on macOS:
 
-Follow [IMPLEMENTATION_GUIDE.md](IMPLEMENTATION_GUIDE.md) for exact Linux build, smoke-test, full matrix and contention commands. The current branch is `feature/spacecraft-simulator`; check it before building. The first CMake configuration downloads the pinned FreeRTOS tag, or accepts a local kernel tree through `FREERTOS_KERNEL_PATH`.
+```sh
+cmake -S . -B build-tools -DSPACECRAFT_HOST_TOOLS_ONLY=ON
+cmake --build build-tools --parallel
+ctest --test-dir build-tools --output-on-failure
+./build-tools/spacecraft_tools review . results/review
+```
 
-You can run `python3 -m unittest discover -s tests -v` and `python3 tools/review_results.py` on the Mac. The latter audits preserved Linux traces and does not execute or imitate the scheduler.
+These commands verify the C tools and preserved Linux evidence on macOS. Open any generated investor demo using a Mac browser by keeping the dashboard and its CSV and text files in the same directory.

@@ -1,0 +1,17 @@
+set(destination "${BUILD_DIR}/package")
+file(MAKE_DIRECTORY "${destination}/bin")
+set(bin "${BUILD_DIR}")
+set(extension "")
+if(PLATFORM STREQUAL "windows")
+  set(bin "${BUILD_DIR}/${CONFIG}")
+  set(extension ".exe")
+endif()
+file(COPY "${bin}/spacecraft_sim${extension}" "${bin}/spacecraft_tools${extension}"
+  DESTINATION "${destination}/bin")
+file(COPY "${BUILD_DIR}/tests/${PLATFORM}/evidence/demo with spaces/"
+  DESTINATION "${destination}/demo")
+file(COPY "docs/INVESTOR_DEMO.md" DESTINATION "${destination}")
+file(COPY "${BUILD_DIR}/_deps/freertos_kernel-src/LICENSE.md"
+  DESTINATION "${destination}"
+  FILE_PERMISSIONS OWNER_READ OWNER_WRITE GROUP_READ WORLD_READ)
+file(RENAME "${destination}/LICENSE.md" "${destination}/FreeRTOS-LICENSE.md")

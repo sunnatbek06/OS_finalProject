@@ -1,37 +1,41 @@
-/* All application CSV rows pass through a copied Event queue. String
- * pointers must refer to static literals; publication never blocks a producer. */
 #include "app_internal.h"
 
-static const char *phaseName(Phase p) {
-  return p == LAUNCH ? "LAUNCH" : p == ASCENT ? "ASCENT" : "ORBIT_INSERTION";
+static const char *phaseName(Phase phase) {
+  static const char *const names[] = {"LAUNCH", "ASCENT", "ORBIT_INSERTION"};
+  return names[phase];
 }
 
-void logEvent(Phase p, const char *channel, const char *event,
-                     unsigned qdepth, unsigned latency, unsigned deadline) {
-  Event e = {xTaskGetTickCount() - app.epoch, p, channel, event, qdepth, latency, deadline};
-  if(xQueueSend(app.eventQ, &e, 0) != pdTRUE) atomic_fetch_add(&app.dropLog, 1);
+void logEvent(Phase phase, const char *channel, const char *event,
+              unsigned depth, unsigned latency, unsigned deadline) {
+  Event row = {xTaskGetTickCount() - app.epoch, phase, channel, event, depth, latency, deadline};
+  if (xQueueSend(app.eventQ, &row, 0) != pdTRUE) {
+    taskENTER_CRITICAL();
+    ++app.droppedEvents;
+    taskEXIT_CRITICAL();
+  }
 }
 
 void monitorQueues(void *arg) {
   (void)arg;
-  while(!atomic_load(&app.stopWorkers)) {
-    Phase p = (Phase)atomic_load(&app.phaseNow);
-    logEvent(p, "monitor", "telemetry_depth", uxQueueMessagesWaiting(app.telemetryQ), 0, 0);
-    logEvent(p, "monitor", "command_depth", uxQueueMessagesWaiting(app.commandQ), 0, 0);
-    logEvent(p, "monitor", "emergency_depth", uxQueueMessagesWaiting(app.emergencyQ), 0, 0);
-    vTaskDelay(pdMS_TO_TICKS(250));
-  }
-  vTaskDelete(NULL);
+  static const char *const events[] = {"telemetry_depth", "command_depth", "emergency_depth"};
+  do {
+    Phase phase = currentPhase();
+    for (unsigned i = 0; i < CHANNEL_COUNT; ++i)
+      logEvent(phase, "monitor", events[i], (unsigned)uxQueueMessagesWaiting(app.queues[i]), 0, 0);
+    if (ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(250))) break;
+  } while (1);
+  taskFinished();
 }
 
 void logToCsv(void *arg) {
   (void)arg;
-  Event e;
-  while(!atomic_load(&app.stopLogger) || uxQueueMessagesWaiting(app.eventQ)) {
-    if(xQueueReceive(app.eventQ, &e, pdMS_TO_TICKS(20)) == pdTRUE)
-      printf("%s,%lu,%s,%s,%s,%u,%u,%u\n", app.config.runId, (unsigned long)e.tick,
-             phaseName(e.phase), e.channel, e.event, e.depth, e.latency, e.deadline);
+  Event row;
+  while (xQueueReceive(app.eventQ, &row, portMAX_DELAY) == pdTRUE && row.channel) {
+    if (fprintf(app.output, "%s,%lu,%s,%s,%s,%u,%u,%u\n", app.config.runId,
+                (unsigned long)row.tick, phaseName(row.phase), row.channel, row.event,
+                row.depth, row.latency, row.deadline) < 0)
+      app.outputError = 1;
   }
-  fflush(stdout);
-  vTaskDelete(NULL);
+  if (fflush(app.output) == EOF) app.outputError = 1;
+  taskFinished();
 }

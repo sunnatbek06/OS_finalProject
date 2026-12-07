@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [feature/spacecraft-simulator]
-    paths: ['.github/workflows/contention.yml', 'src/**', 'scripts/run_contention.py']
+    paths: ['.github/workflows/contention.yml', 'src/**', 'tools/**']
 jobs:
   contention:
     runs-on: ubuntu-22.04
@@ -14,7 +14,7 @@ jobs:
         run: |
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
           cmake --build build -j2
-          python3 -m unittest discover -s tests -v
+          ctest --test-dir build --output-on-failure -R "c_unit|archived_evidence"
       - name: Record environment
         run: |
           mkdir -p results/contention
@@ -22,12 +22,12 @@ jobs:
           lscpu >> results/contention/environment.txt
           cc --version >> results/contention/environment.txt
           git rev-parse HEAD >> results/contention/environment.txt
-          sha256sum src/main.c include/FreeRTOSConfig.h build/spacecraft_sim >> results/contention/environment.txt
+          sha256sum src/modular/*.c src/modular/*.h include/FreeRTOSConfig.h build/spacecraft_sim >> results/contention/environment.txt
           git -C build/_deps/freertos_kernel-src rev-parse HEAD >> results/contention/environment.txt
       - name: CLI rejection checks
-        run: python3 scripts/check_cli.py build/spacecraft_sim
+        run: build/spacecraft_tools check-cli build/spacecraft_sim
       - name: Execute six supplementary scenarios three times
-        run: python3 scripts/run_contention.py --repetitions 3
+        run: build/spacecraft_tools contention --repetitions 3
       - uses: actions/upload-artifact@v4
         if: always()
         with:

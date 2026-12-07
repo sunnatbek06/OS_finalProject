@@ -31,7 +31,7 @@ Diagrams were generated from explicit source definitions and checked against the
 - [18 contention runs](../evidence/contention-18-runs.zip).
 - [Independent validation](../evidence/analysis/validation.json), [run metrics](../evidence/analysis/run_metrics.csv), [phase metrics](../evidence/analysis/phase_metrics.csv), [pooled metrics](../evidence/analysis/pooled_metrics.csv).
 - [Provenance](../evidence/provenance.json), [SHA256 digests](../evidence/analysis/SHA256SUMS.json), [local unit-test output](../evidence/local-unit-tests.txt).
-- Rebuild derived tables with `python3 tools/review_results.py`; it extracts preserved archives when needed. Original raw files remain unchanged.
+- Rebuild derived tables with `./build/spacecraft_tools review . results/review`; the C tool extracts the preserved traces and rebuilds the tables. Original raw files remain unchanged.
 
 ## Verified and unverified
 
@@ -59,3 +59,7 @@ The dated PDFs and original experiment evidence describe the first implementatio
 - [Raw Linux modular traces](../evidence/modular/linux/)
 - [Original Linux CI artifact](../evidence/modular/linux-smoke.zip)
 - [Linux CI build and test log](../evidence/modular/linux-ci.log)
+
+## Contribution update — 17 November 2026
+
+The user has supplied each member's contribution description; see the updated [contribution record](../docs/CONTRIBUTIONS.md). These are user-confirmed descriptions, without supplied individual work dates or commit-level attribution. The original rubric and final team signoff remain pending. Earlier PDF/ZIP snapshots retain their original review-date wording.

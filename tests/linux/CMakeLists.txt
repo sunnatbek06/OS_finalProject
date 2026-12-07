@@ -1,0 +1,6 @@
+include(../common/register.cmake)
+add_platform_tests(linux)
+add_mission(linux_dynamic dynamic 0 16 100 OFF)
+add_mission(linux_static static 0 16 3000 OFF)
+add_mission(linux_equal equal 0 16 100 ON)
+add_mission(linux_inverted_service inverted 20000 2 100 OFF)
