@@ -10,7 +10,7 @@ From a normal CMake build in the repository root, use the command for your OS.
 | --- | --- |
 | `./build/spacecraft_tools demo` | `.\build\Release\spacecraft_tools.exe demo` |
 
-From an extracted CI package, use `./bin/spacecraft_tools demo` on Linux or `.\bin\spacecraft_tools.exe demo` in Windows PowerShell. The runner finds the simulator beside it. Use `--output "path to demo"` to choose a different destination.
+For the Linux CI download, extract the included `spacecraft-linux.tar.gz` to retain executable permissions. From an extracted CI package, use `./bin/spacecraft_tools demo` on Linux or `.\bin\spacecraft_tools.exe demo` in Windows PowerShell. The runner finds the simulator beside it. Use `--output "path to demo"` to choose a different destination.
 
 The terminal shows progress while FreeRTOS runs two nine-second missions. Allow roughly half a minute on a typical host. Open `results/demo/index.html` after both runs pass trace validation. For the packaged recording, open `demo/index.html` directly.
 

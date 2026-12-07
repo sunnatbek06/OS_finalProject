@@ -1,3 +1,5 @@
+cmake_minimum_required(VERSION 3.20)
+
 set(destination "${BUILD_DIR}/package")
 file(MAKE_DIRECTORY "${destination}/bin")
 set(bin "${BUILD_DIR}")
@@ -15,3 +17,9 @@ file(COPY "${BUILD_DIR}/_deps/freertos_kernel-src/LICENSE.md"
   DESTINATION "${destination}"
   FILE_PERMISSIONS OWNER_READ OWNER_WRITE GROUP_READ WORLD_READ)
 file(RENAME "${destination}/LICENSE.md" "${destination}/FreeRTOS-LICENSE.md")
+
+if(PLATFORM STREQUAL "linux")
+  execute_process(COMMAND "${CMAKE_COMMAND}" -E tar czf spacecraft-linux.tar.gz --format=gnutar
+    bin demo INVESTOR_DEMO.md FreeRTOS-LICENSE.md
+    WORKING_DIRECTORY "${destination}" COMMAND_ERROR_IS_FATAL ANY)
+endif()

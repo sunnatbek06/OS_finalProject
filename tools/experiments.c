@@ -201,7 +201,7 @@ static int runDemo(const ExperimentOptions *options) {
     }
   }
 
-  ScenarioRun runs[2] = {{0}};
+  ScenarioRun runs[2] = {0};
   int good = runScenario(options, &scenarios[0], 1, &runs[0]) &&
              runScenario(options, &scenarios[1], 1, &runs[1]) &&
              writeDashboard(options->output, scenarios, runs);

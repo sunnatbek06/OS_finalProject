@@ -9,11 +9,11 @@ Implemented C application and analysis pipeline. Review edition, 15 November 202
 | `src/main.c` | CLI parsing, all task bodies, queue allocation, phase changes and shutdown |
 | `include/FreeRTOSConfig.h` | Tick, heap, priorities, hooks and enabled APIs |
 | `CMakeLists.txt` | C11 application, GCC_POSIX port, heap_4 and pinned kernel tag |
-| `scripts/analyze.py` | Percentiles, counts, sampled queue depth and miss percentages |
-| `scripts/validate_evidence.py` | Lifecycle and independent counter reconciliation |
-| `scripts/run_matrix.py` | E1-E9 commands, repetitions, raw traces and manifests |
-| `scripts/run_contention.py` | C1-C6 CPU-demand experiments, three repetitions |
-| `scripts/check_cli.py` | Twelve rejected argument cases against the real executable |
+| `spacecraft_tools analyze` | Percentiles, counts, sampled queue depth and miss percentages |
+| `spacecraft_tools validate` | Lifecycle and independent counter reconciliation |
+| `spacecraft_tools matrix` | E1-E9 commands, repetitions, raw traces and manifests |
+| `spacecraft_tools contention` | C1-C6 CPU-demand experiments, three repetitions |
+| `spacecraft_tools check-cli` | Fourteen rejected argument cases against the real executable |
 
 ## 2. Data model and ownership
 
