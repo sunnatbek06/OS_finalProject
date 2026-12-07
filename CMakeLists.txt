@@ -3,6 +3,9 @@ project(spacecraft_communication LANGUAGES C)
 
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
+if(MSVC AND NOT DEFINED CMAKE_MSVC_RUNTIME_LIBRARY)
+  set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+endif()
 include(CTest)
 option(SPACECRAFT_HOST_TOOLS_ONLY "Build C evidence tools without a scheduler" OFF)
 

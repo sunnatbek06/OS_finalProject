@@ -54,7 +54,7 @@ int hostRun(const char *const args[], const char *output, const char *diagnostic
                                   CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
   startup.hStdOutput = CreateFileA(output, GENERIC_WRITE, FILE_SHARE_READ, &security,
                                    CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
-  PROCESS_INFORMATION process;
+  PROCESS_INFORMATION process = {0};
   int launched = startup.hStdInput != INVALID_HANDLE_VALUE &&
                  startup.hStdError != INVALID_HANDLE_VALUE &&
                  startup.hStdOutput != INVALID_HANDLE_VALUE &&

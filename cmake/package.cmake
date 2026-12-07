@@ -1,5 +1,6 @@
 cmake_minimum_required(VERSION 3.20)
 
+get_filename_component(BUILD_DIR "${BUILD_DIR}" ABSOLUTE)
 set(destination "${BUILD_DIR}/package")
 file(MAKE_DIRECTORY "${destination}/bin")
 set(bin "${BUILD_DIR}")
@@ -12,7 +13,7 @@ file(COPY "${bin}/spacecraft_sim${extension}" "${bin}/spacecraft_tools${extensio
   DESTINATION "${destination}/bin")
 file(COPY "${BUILD_DIR}/tests/${PLATFORM}/evidence/demo with spaces/"
   DESTINATION "${destination}/demo")
-file(COPY "docs/INVESTOR_DEMO.md" DESTINATION "${destination}")
+file(COPY "${CMAKE_CURRENT_LIST_DIR}/../docs/INVESTOR_DEMO.md" DESTINATION "${destination}")
 file(COPY "${BUILD_DIR}/_deps/freertos_kernel-src/LICENSE.md"
   DESTINATION "${destination}"
   FILE_PERMISSIONS OWNER_READ OWNER_WRITE GROUP_READ WORLD_READ)
