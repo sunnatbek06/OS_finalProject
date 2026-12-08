@@ -2,21 +2,9 @@
 
 Spacecraft Communication Scheduling Across Mission Phases Using FreeRTOS
 
-Review edition: 15 November 2026
+Historical results from the Linux implementation tested on 15 November 2026. The current build uses the [Windows and Linux implementation guide](IMPLEMENTATION_GUIDE.md).
 
-| Team member | Student ID |
-|---|---|
-| Esonov Sunnatbek Saydulla Ugli | 202412372 |
-| Singla Vaidant | 202608452 |
-| Rajbhandari Kusum | 202512310 |
-
-Repository: https://github.com/sunnatbek06/FreeRTOSproject
-
-Review: https://github.com/sunnatbek06/FreeRTOSproject/pull/1
-
-Tested code: `1abe724835a4779390df2b0b9cc7e73e281a413e`
-
-Notion: https://app.notion.com/p/4188c3a60ac581cb90f6cc8691c96392
+Tested source: `1abe724835a4779390df2b0b9cc7e73e281a413e`
 
 ## Abstract
 
@@ -26,7 +14,7 @@ This project implements a spacecraft-inspired communication workload with real F
 
 Mission communication demands change over time. Launch favors frequent telemetry, ascent increases ground-command frequency and orbit insertion increases telemetry frequency and processing demand. The project investigates whether adapting priorities improves responsiveness, how workload and queue capacity affect congestion, and whether emergency handling stays responsive.
 
-The measured system is one host process containing the actual FreeRTOS kernel and synthetic sources. It includes no radio propagation, packet framing, retransmission, flight dynamics or physical ground station. The Python analysis consumes real traces; it does not emulate a scheduler or generate experimental observations.
+The measured system is one host process containing the actual FreeRTOS kernel and synthetic sources. It includes no radio propagation, packet framing, retransmission, flight dynamics or physical ground station. The analysis is based on traces produced by the running simulator.
 
 ## 2. Architecture
 
@@ -163,8 +151,6 @@ The simulator lacks absolute periodic release, release-jitter counters, per-mess
 
 Useful extensions are absolute releases with overrun counts, message IDs and attempted-release timestamps, queue high-water counters and acknowledged shutdown. A hardware implementation would need board-specific clocks, drivers and independent validation. These are future extensions, not completed features.
 
-The team roster is user-provided. Individual contributions, historical Notion activity and original rubric compliance remain unverified. The newly created Notion home records present work and a confirmation checklist, without invented meetings or personal credit.
-
 ## 9. Conclusion
 
 The project delivers an executable real-FreeRTOS host simulator, reproducible experiments, independently checked evidence and documented tradeoffs. The original matrix confirms execution under little contention. Added demand shows dynamic priorities preserve measured deadlines in these cases, with reduced source throughput. Equal and inverted priorities reveal telemetry congestion, while static priorities reveal command sensitivity. A defensible conclusion reports latency and generated traffic together and remains limited to this implementation and its virtual hosts.
@@ -177,4 +163,4 @@ The project delivers an executable real-FreeRTOS host simulator, reproducible ex
 4. Revised matrix: https://github.com/sunnatbek06/FreeRTOSproject/actions/runs/43622890428
 5. Contention suite: https://github.com/sunnatbek06/FreeRTOSproject/actions/runs/43622890473
 6. Original matrix: https://github.com/sunnatbek06/FreeRTOSproject/actions/runs/43341653550
-7. Raw archives, environments and hashes: `evidence/`. Run/phase/pooled tables: `evidence/analysis/`. Function-level design: `docs/LOW_LEVEL_DESIGN.md`. Reproduction: `docs/IMPLEMENTATION_GUIDE.md`.
+7. Raw archives, environments and hashes: `evidence/`. Run/phase/pooled tables: `evidence/analysis/`. Historical design: [original low-level design](https://github.com/sunnatbek06/FreeRTOSproject/blob/2b2f168d4f9e6fef2daaeeff9fceaf75b0509d7cf/docs/LOW_LEVEL_DESIGN.md). Reproduction: `docs/IMPLEMENTATION_GUIDE.md`.

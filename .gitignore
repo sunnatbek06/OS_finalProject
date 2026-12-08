@@ -1,7 +1,6 @@
 /build/
 /build-*/
-/results/*
-!/results/.gitkeep
+/results/
 __pycache__/
 *.py[cod]
 .DS_Store

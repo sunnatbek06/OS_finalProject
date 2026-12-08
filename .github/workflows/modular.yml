@@ -22,19 +22,14 @@ jobs:
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
-      - name: Configure Linux FreeRTOS port
-        if: runner.os == 'Linux'
-        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-      - name: Configure Windows FreeRTOS port
-        if: runner.os == 'Windows'
-        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64
-      - name: Build simulator and tools
-        run: cmake --build build --config Release --parallel 2
-      - name: Run C tests and actual mission scenarios
-        run: ctest --test-dir build -C Release --parallel 3 --output-on-failure
+      - name: Export a clean source download
+        run: |
+          git archive --format=tar --prefix="source download/" --output=source.tar HEAD
+          cmake -E tar xf source.tar
+      - name: Build and test the source download
+        run: cmake -DBUILD_DIR=build -P "source download/cmake/test.cmake"
       - name: Package the simulator and demo
-        if: success()
-        run: cmake -DBUILD_DIR=build -DCONFIG=Release -DPLATFORM=${{ matrix.suite }} -P cmake/package.cmake
+        run: cmake -DBUILD_DIR=build -DCONFIG=Release -DPLATFORM=${{ matrix.suite }} -P "source download/cmake/package.cmake"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

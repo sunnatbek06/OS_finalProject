@@ -1,8 +1,5 @@
 name: FreeRTOS experiment matrix (pilot)
 on:
-  push:
-    paths:
-      - '.github/workflows/experiment-pilot.yml'
   workflow_dispatch:
 jobs:
   pilot:
@@ -11,7 +8,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install dependencies
-        run: sudo apt-get update && sudo apt-get install -y build-essential cmake ninja-build git
+        run: sudo apt-get update && sudo apt-get install -y build-essential cmake ninja-build
       - name: Build real FreeRTOS simulator
         run: |
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug

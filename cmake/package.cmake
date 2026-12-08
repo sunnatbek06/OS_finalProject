@@ -14,10 +14,9 @@ file(COPY "${bin}/spacecraft_sim${extension}" "${bin}/spacecraft_tools${extensio
 file(COPY "${BUILD_DIR}/tests/${PLATFORM}/evidence/demo with spaces/"
   DESTINATION "${destination}/demo")
 file(COPY "${CMAKE_CURRENT_LIST_DIR}/../docs/INVESTOR_DEMO.md" DESTINATION "${destination}")
-file(COPY "${BUILD_DIR}/_deps/freertos_kernel-src/LICENSE.md"
+file(COPY "${BUILD_DIR}/FreeRTOS-LICENSE.md"
   DESTINATION "${destination}"
   FILE_PERMISSIONS OWNER_READ OWNER_WRITE GROUP_READ WORLD_READ)
-file(RENAME "${destination}/LICENSE.md" "${destination}/FreeRTOS-LICENSE.md")
 
 if(PLATFORM STREQUAL "linux")
   execute_process(COMMAND "${CMAKE_COMMAND}" -E tar czf spacecraft-linux.tar.gz --format=gnutar

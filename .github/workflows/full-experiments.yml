@@ -1,9 +1,6 @@
 name: FreeRTOS full controlled experiment suite
 on:
   workflow_dispatch:
-  push:
-    branches: [feature/spacecraft-simulator]
-    paths: ['.github/workflows/full-experiments.yml', 'src/**', 'include/**', 'tools/**', 'tests/**']
 jobs:
   complete-matrix:
     strategy:
@@ -15,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install build dependencies
-        run: sudo apt-get update && sudo apt-get install -y build-essential cmake ninja-build git
+        run: sudo apt-get update && sudo apt-get install -y build-essential cmake ninja-build
       - name: Compile real FreeRTOS kernel simulator
         run: |
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
@@ -30,7 +27,8 @@ jobs:
           cmake --version >> results/full/environment.txt
           git rev-parse HEAD >> results/full/environment.txt
           sha256sum src/modular/*.c src/modular/*.h include/FreeRTOSConfig.h build/spacecraft_sim >> results/full/environment.txt
-          git -C build/_deps/freertos_kernel-src rev-parse HEAD >> results/full/environment.txt
+          cat third_party/FreeRTOS-REVISION >> results/full/environment.txt
+          sha256sum third_party/FreeRTOS-Kernel-V11.1.0-host.tar.gz >> results/full/environment.txt
       - name: Execute nine scenarios for this repetition
         run: build/spacecraft_tools matrix --executable build/spacecraft_sim --duration 60 --repetitions 1 --repetition-start ${{ matrix.repetition }} --output results/full
       - name: Ensure all nine records present

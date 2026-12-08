@@ -32,20 +32,25 @@ if(NOT SPACECRAFT_HOST_TOOLS_ONLY)
     message(FATAL_ERROR "The simulator supports Windows and Linux. On macOS, use a Linux VM or configure -DSPACECRAFT_HOST_TOOLS_ONLY=ON.")
   endif()
 
-  include(FetchContent)
   add_library(freertos_config INTERFACE)
   target_include_directories(freertos_config INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/include")
   set(FREERTOS_PORT "${host_port}" CACHE STRING "FreeRTOS host port" FORCE)
   set(FREERTOS_HEAP 4 CACHE STRING "FreeRTOS heap implementation" FORCE)
   if(FREERTOS_KERNEL_PATH)
-    add_subdirectory("${FREERTOS_KERNEL_PATH}" "${CMAKE_BINARY_DIR}/freertos_kernel")
+    get_filename_component(kernel_source "${FREERTOS_KERNEL_PATH}" ABSOLUTE)
+    add_subdirectory("${kernel_source}" "${CMAKE_BINARY_DIR}/freertos_kernel")
   else()
+    include(FetchContent)
+    if(POLICY CMP0135)
+      cmake_policy(SET CMP0135 NEW)
+    endif()
     FetchContent_Declare(freertos_kernel
-      GIT_REPOSITORY https://github.com/FreeRTOS/FreeRTOS-Kernel.git
-      GIT_TAG V11.1.0
-      GIT_SHALLOW TRUE)
+      URL "${CMAKE_CURRENT_SOURCE_DIR}/third_party/FreeRTOS-Kernel-V11.1.0-host.tar.gz"
+      URL_HASH SHA256=46550070ea7ea04b2a9ef88c89f5c38bf32d2284d2f10c120277253aec71a911)
     FetchContent_MakeAvailable(freertos_kernel)
+    set(kernel_source "${freertos_kernel_SOURCE_DIR}")
   endif()
+  configure_file("${kernel_source}/LICENSE.md" "${CMAKE_BINARY_DIR}/FreeRTOS-LICENSE.md" COPYONLY)
 
   add_library(spacecraft_runtime STATIC
     src/modular/runtime.c src/modular/producers.c src/modular/workers.c
@@ -61,12 +66,6 @@ if(NOT SPACECRAFT_HOST_TOOLS_ONLY)
     target_link_libraries(${target} PRIVATE spacecraft_runtime)
     spacecraft_warnings(${target})
   endforeach()
-
-  if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
-    add_executable(spacecraft_sim_legacy EXCLUDE_FROM_ALL src/main.c)
-    target_link_libraries(spacecraft_sim_legacy PRIVATE freertos_kernel Threads::Threads)
-    spacecraft_warnings(spacecraft_sim_legacy)
-  endif()
 endif()
 
 add_library(spacecraft_evidence STATIC tools/trace.c tools/metrics.c)

@@ -1,17 +1,17 @@
 # Build, run, and reproduce results
 
-Use the current repository revision for new runs and record the commit with `git rev-parse HEAD`. The [assessment package](../deliverables/DELIVERABLES.md) identifies the earlier revisions used for historical measurements.
+Use the current repository revision for new runs and record the commit with `git rev-parse HEAD`. The [evidence index](../evidence/README.md) links earlier measurements and their original revisions.
 
 ## Windows and Linux
 
 | Requirement | Linux | Windows |
 | --- | --- | --- |
 | C compiler | GCC or Clang | MSVC x64 from Visual Studio 2022 Build Tools |
-| Build support | CMake 3.20+ and Git | CMake 3.20+ and Git |
+| Build support | CMake 3.20+ | CMake 3.20+ |
 | FreeRTOS port | GCC POSIX | Windows MSVC/MinGW port, with a multicore host |
 | Trace times | Nominal 1,000 ticks per second | Nominal 1,000 ticks per second |
 
-Use the [build commands in the README](../README.md). CMake fetches the V11.1.0 kernel on first configuration. To build offline, supply `-DFREERTOS_KERNEL_PATH` with a checkout of that version.
+Run `cmake -P cmake/test.cmake` from the source directory. It builds and tests in `build`. Add `-DBUILD_DIR="path to build"` before `-P` to use a different output directory. The [bundled kernel](../third_party/README.md) builds offline. To use a separate V11.1.0 checkout, configure directly with `cmake -S . -B build -DFREERTOS_KERNEL_PATH=/path/to/FreeRTOS-Kernel`.
 
 Windows builds place executables in `build/Release`. Replace the `./build/<program>` paths below with the corresponding PowerShell path, for example `.\build\Release\spacecraft_tools.exe`. The [macOS guide](MACOS_SETUP.md) covers tools-only builds and Linux guests.
 
@@ -26,7 +26,7 @@ mkdir -p results/smoke
 
 The simulator writes CSV to stdout by default. `--events` writes it directly to a file, which is useful in shells that transform redirected text. Diagnostics and the final `COUNTS` record go to stderr. Use `--help` to see the supported ranges.
 
-The current `spacecraft_sim` and compatibility target `spacecraft_sim_modular` use the modular C runtime. To build the earlier simulator used for the first assessment, run `cmake --build build --target spacecraft_sim_legacy` on Linux and supply its executable explicitly when reproducing archived scenarios.
+The `spacecraft_sim` and compatibility target `spacecraft_sim_modular` use the same C runtime. The [source used for the earlier assessment](https://github.com/sunnatbek06/FreeRTOSproject/tree/1abe724835a4779390df2b0b9cc7e73e281a413e) is available for historical reproduction.
 
 ## Experiment sets
 

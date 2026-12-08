@@ -1,9 +1,6 @@
 name: Supplementary CPU contention experiments
 on:
   workflow_dispatch:
-  push:
-    branches: [feature/spacecraft-simulator]
-    paths: ['.github/workflows/contention.yml', 'src/**', 'tools/**']
 jobs:
   contention:
     runs-on: ubuntu-22.04
@@ -23,7 +20,8 @@ jobs:
           cc --version >> results/contention/environment.txt
           git rev-parse HEAD >> results/contention/environment.txt
           sha256sum src/modular/*.c src/modular/*.h include/FreeRTOSConfig.h build/spacecraft_sim >> results/contention/environment.txt
-          git -C build/_deps/freertos_kernel-src rev-parse HEAD >> results/contention/environment.txt
+          cat third_party/FreeRTOS-REVISION >> results/contention/environment.txt
+          sha256sum third_party/FreeRTOS-Kernel-V11.1.0-host.tar.gz >> results/contention/environment.txt
       - name: CLI rejection checks
         run: build/spacecraft_tools check-cli build/spacecraft_sim
       - name: Execute six supplementary scenarios three times
