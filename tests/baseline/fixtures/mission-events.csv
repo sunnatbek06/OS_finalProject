@@ -1,0 +1,8 @@
+run_id,tick,phase,channel,event,queue_depth,latency_ticks,deadline_ticks
+fixture,1,LAUNCH,telemetry,completed,1,100,100
+fixture,2,LAUNCH,command,completed,0,0,80
+fixture,3,LAUNCH,emergency,handled,0,0,20
+fixture,4,LAUNCH,monitor,telemetry_depth,7,0,0
+fixture,3000,ASCENT,phase,transition,0,0,0
+fixture,6000,ORBIT_INSERTION,phase,transition,0,0,0
+fixture,9000,ORBIT_INSERTION,mission,finished,0,0,0
