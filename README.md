@@ -5,7 +5,7 @@ Run a synthetic spacecraft mission through launch, ascent, and orbit insertion. 
 ## Download and test
 
 1. Download the [source ZIP](https://github.com/sunnatbek06/FreeRTOSproject/archive/refs/heads/main.zip) and extract it.
-2. Install **CMake 3.20 or newer** and a C compiler. On Ubuntu or Debian, run `sudo apt install build-essential cmake`. On Windows, install **Visual Studio 2022 Build Tools** with the **Desktop development with C++** workload and make sure `cmake` is available in PowerShell.
+2. Install **CMake 3.20+ on Linux** or **CMake 3.21+ on Windows**, plus a C compiler. On Ubuntu or Debian, run `sudo apt install build-essential cmake`. On Windows, install **Visual Studio 2022 Build Tools** with the **Desktop development with C++** workload and make sure `cmake` is available in PowerShell.
 3. Open a terminal in the extracted folder and run:
 
 ```

@@ -7,7 +7,7 @@ Use the current repository revision for new runs and record the commit with `git
 | Requirement | Linux | Windows |
 | --- | --- | --- |
 | C compiler | GCC or Clang | MSVC x64 from Visual Studio 2022 Build Tools |
-| Build support | CMake 3.20+ | CMake 3.20+ |
+| Build support | CMake 3.20+ | CMake 3.21+ for the Visual Studio 2022 generator |
 | FreeRTOS port | GCC POSIX | Windows MSVC/MinGW port, with a multicore host |
 | Trace times | Nominal 1,000 ticks per second | Nominal 1,000 ticks per second |
 
