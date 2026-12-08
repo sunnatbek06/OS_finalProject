@@ -1,0 +1,33 @@
+name: Supplementary CPU contention experiments
+on:
+  workflow_dispatch:
+jobs:
+  contention:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and test
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
+          cmake --build build -j2
+          ctest --test-dir build --output-on-failure -R "c_unit|archived_evidence"
+      - name: Record environment
+        run: |
+          mkdir -p results/contention
+          uname -a > results/contention/environment.txt
+          lscpu >> results/contention/environment.txt
+          cc --version >> results/contention/environment.txt
+          git rev-parse HEAD >> results/contention/environment.txt
+          sha256sum src/modular/*.c src/modular/*.h include/FreeRTOSConfig.h build/spacecraft_sim >> results/contention/environment.txt
+          cat third_party/FreeRTOS-REVISION >> results/contention/environment.txt
+          sha256sum third_party/FreeRTOS-Kernel-V11.1.0-host.tar.gz >> results/contention/environment.txt
+      - name: CLI rejection checks
+        run: build/spacecraft_tools check-cli build/spacecraft_sim
+      - name: Execute six supplementary scenarios three times
+        run: build/spacecraft_tools contention --repetitions 3
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: freertos-contention-18-runs
+          path: results/contention/
