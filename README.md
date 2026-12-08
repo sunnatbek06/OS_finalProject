@@ -6,6 +6,8 @@ An educational host application using real FreeRTOS tasks, queues and priorities
 
 Start with [the deliverables index](deliverables/DELIVERABLES.md). It links the technical report, high-level and low-level designs, implementation guide, test evidence, presentation, speaker notes and preserved experiments.
 
+The [low-level design in C](docs/LOW_LEVEL_DESIGN.md) links to the Pico firmware and its build instructions.
+
 ## Verified status - 15 November 2026
 
 - Linux Debug build, real simulator smoke test and 12 analysis/evidence unit tests passed.
