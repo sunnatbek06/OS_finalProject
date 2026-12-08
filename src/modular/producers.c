@@ -1,60 +1,41 @@
-/* Sources own local IDs. Each zero-wait queue send copies a Message;
- * rejected messages are counted and logged before the next relative delay. */
 #include "app_internal.h"
 
-static unsigned telemetryPeriod(Phase p) {
-  return p == LAUNCH ? 50 : p == ASCENT ? 100 : 40;
-}
-
-static unsigned commandPeriod(Phase p) {
-  return p == LAUNCH ? 160 : p == ASCENT ? 60 : 100;
+static void enqueue(unsigned channel, Phase phase, const char *name, unsigned deadline) {
+  Message message = {.created = xTaskGetTickCount(), .phase = phase};
+  QueueHandle_t queue = app.queues[channel];
+  if (xQueueSend(queue, &message, 0) == pdTRUE) {
+    ++app.counts[channel].sent;
+  } else {
+    ++app.counts[channel].dropped;
+    logEvent(phase, name, "dropped", (unsigned)uxQueueMessagesWaiting(queue), 0, deadline);
+  }
 }
 
 void produceTelemetry(void *arg) {
   (void)arg;
-  unsigned id = 0;
-  while(!atomic_load(&app.stopProducers)) {
-    Phase p = (Phase)atomic_load(&app.phaseNow);
-    Message msg = {xTaskGetTickCount(), ++id, p};
-    if(xQueueSend(app.telemetryQ, &msg, 0) == pdTRUE) atomic_fetch_add(&app.sentT, 1);
-    else {
-      atomic_fetch_add(&app.dropT, 1);
-      logEvent(p, "telemetry", "dropped", uxQueueMessagesWaiting(app.telemetryQ), 0, 100);
-    }
-    vTaskDelay(pdMS_TO_TICKS(telemetryPeriod(p)));
-  }
-  vTaskDelete(NULL);
+  static const unsigned periods[] = {50, 100, 40};
+  do {
+    Phase phase = currentPhase();
+    enqueue(TELEMETRY, phase, "telemetry", 100);
+    if (ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(periods[phase]))) break;
+  } while (1);
+  taskFinished();
 }
 
 void produceCommand(void *arg) {
   (void)arg;
-  unsigned id = 0;
-  while(!atomic_load(&app.stopProducers)) {
-    Phase p = (Phase)atomic_load(&app.phaseNow);
-    Message msg = {xTaskGetTickCount(), ++id, p};
-    if(xQueueSend(app.commandQ, &msg, 0) == pdTRUE) atomic_fetch_add(&app.sentC, 1);
-    else {
-      atomic_fetch_add(&app.dropC, 1);
-      logEvent(p, "command", "dropped", uxQueueMessagesWaiting(app.commandQ), 0, 80);
-    }
-    vTaskDelay(pdMS_TO_TICKS(commandPeriod(p)));
-  }
-  vTaskDelete(NULL);
+  static const unsigned periods[] = {160, 60, 100};
+  do {
+    Phase phase = currentPhase();
+    enqueue(COMMAND, phase, "command", 80);
+    if (ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(periods[phase]))) break;
+  } while (1);
+  taskFinished();
 }
 
 void injectEmergency(void *arg) {
   (void)arg;
-  unsigned id = 0;
-  while(!atomic_load(&app.stopProducers)) {
-    vTaskDelay(pdMS_TO_TICKS(app.config.emergencyInterval));
-    if(atomic_load(&app.stopProducers)) break;
-    Phase p = (Phase)atomic_load(&app.phaseNow);
-    Message msg = {xTaskGetTickCount(), ++id, p};
-    if(xQueueSend(app.emergencyQ, &msg, 0) == pdTRUE) atomic_fetch_add(&app.sentE, 1);
-    else {
-      atomic_fetch_add(&app.dropE, 1);
-      logEvent(p, "emergency", "dropped", uxQueueMessagesWaiting(app.emergencyQ), 0, 20);
-    }
-  }
-  vTaskDelete(NULL);
+  while (!ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(app.config.emergencyInterval)))
+    enqueue(EMERGENCY, currentPhase(), "emergency", 20);
+  taskFinished();
 }

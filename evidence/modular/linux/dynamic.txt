@@ -1,1 +1,0 @@
-COUNTS sent_tel=165 processed_tel=165 dropped_tel=0 sent_cmd=99 processed_cmd=99 dropped_cmd=0 sent_emg=89 processed_emg=89 dropped_emg=0 dropped_log=0 remaining=0/0/0/0

@@ -1,16 +1,7 @@
 # Modular spacecraft simulator
 
-Eight complete C source files and two headers implement the second low-level
-code version. Start with [main.c](main.c) and [the module/design guide](../../docs/LOW_LEVEL_CODE_VERSION.md).
+This C implementation backs both simulator executable names. Start with [main.c](main.c), then follow [runtime.c](runtime.c) for queue and task initialization, [mission.c](mission.c) for phase changes and shutdown, and [logging.c](logging.c) for trace output.
 
-Build from the repository root on Linux:
+The mission task asks each producer to stop, waits for acknowledgments, and then places an end marker in each worker queue. The workers finish accepted messages before they acknowledge shutdown. The logger writes and flushes the final trace before the host exits.
 
-```sh
-cmake -S . -B build
-cmake --build build --target spacecraft_sim_modular
-./build/spacecraft_sim_modular --duration 9 --run-id modular_demo
-```
-
-This target uses the existing FreeRTOS configuration and pinned V11.1.0 kernel.
-It preserves the original simulation model and measurement limitations. Current
-checks and runtime status are in [verification](../../evidence/modular/VERIFICATION.md).
+See the [implementation guide](../../docs/IMPLEMENTATION_GUIDE.md) for builds and testing on Windows and Linux.

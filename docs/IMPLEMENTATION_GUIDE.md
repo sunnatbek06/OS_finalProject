@@ -1,77 +1,51 @@
-# Implementation and reproduction guide
+# Build, run, and reproduce results
 
-Review edition, 15 November 2026.
+Use the current repository revision for new runs and record the commit with `git rev-parse HEAD`. The [evidence index](../evidence/README.md) links earlier measurements and their original revisions.
 
-## 1. Obtain the reviewed branch
+## Windows and Linux
 
-Use the repository's feature branch and record the commit before running. PR #1 remains the review location. Do not substitute `main`, which may not contain the simulator until a reviewed merge.
+| Requirement | Linux | Windows |
+| --- | --- | --- |
+| C compiler | GCC or Clang | MSVC x64 from Visual Studio 2022 Build Tools |
+| Build support | CMake 3.20+ | CMake 3.20+ |
+| FreeRTOS port | GCC POSIX | Windows MSVC/MinGW port, with a multicore host |
+| Trace times | Nominal 1,000 ticks per second | Nominal 1,000 ticks per second |
 
-```
-git clone https://github.com/sunnatbek06/FreeRTOSproject.git
-cd FreeRTOSproject
-git checkout feature/spacecraft-simulator
-git rev-parse HEAD
-```
+Run `cmake -P cmake/test.cmake` from the source directory. It builds and tests in `build`. Add `-DBUILD_DIR="path to build"` before `-P` to use a different output directory. The [bundled kernel](../third_party/README.md) builds offline. To use a separate V11.1.0 checkout, configure directly with `cmake -S . -B build -DFREERTOS_KERNEL_PATH=/path/to/FreeRTOS-Kernel`.
 
-## 2. Linux build
+Windows builds place executables in `build/Release`. Replace the `./build/<program>` paths below with the corresponding PowerShell path, for example `.\build\Release\spacecraft_tools.exe`. The [macOS guide](MACOS_SETUP.md) covers tools-only builds and Linux guests.
 
-The validated platform is Ubuntu 22.04. CMake requires 3.20 or later. The first configuration downloads FreeRTOS-Kernel V11.1.0. For offline builds provide an existing kernel tree with `-DFREERTOS_KERNEL_PATH=/absolute/path`.
+## Run and validate a mission
 
-```
-sudo apt-get update
-sudo apt-get install -y build-essential cmake ninja-build git python3
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
-cmake --build build -j2
-python3 -m unittest discover -s tests -v
-python3 scripts/check_cli.py build/spacecraft_sim
-```
-
-On macOS, edit and analyze locally, then execute in an Ubuntu VM/container or GitHub Actions. No Linux runtime was present on the development Mac during this review. Native simulator execution on that Mac was not verified. The repository's Apple CMake guard is an explicit project restriction. Upstream POSIX source contains Apple conditionals, so blanket incompatibility is not asserted.
-
-## 3. Smoke test and validation
-
-```
+```sh
 mkdir -p results/smoke
-./build/spacecraft_sim --duration 9 --policy dynamic --run-id smoke01 > results/smoke/events.csv 2> results/smoke/diagnostics.txt
-python3 scripts/validate_evidence.py results/smoke/events.csv results/smoke/diagnostics.txt --duration 9
-python3 scripts/analyze.py results/smoke/events.csv results/smoke/summary.csv
+./build/spacecraft_sim --duration 9 --policy dynamic --run-id smoke01 --events results/smoke/events.csv 2> results/smoke/diagnostics.txt
+./build/spacecraft_tools validate results/smoke/events.csv results/smoke/diagnostics.txt --duration 9
+./build/spacecraft_tools analyze results/smoke/events.csv results/smoke/summary.csv
 ```
 
-CSV is stdout; diagnostics are stderr. Do not merge these streams. A normal 9-second mission includes additional shutdown time. The validator must pass before interpreting latency summaries. A deadline miss is a measured outcome, not a failed consistency check.
+The simulator writes CSV to stdout by default. `--events` writes it directly to a file, which is useful in shells that transform redirected text. Diagnostics and the final `COUNTS` record go to stderr. Use `--help` to see the supported ranges.
 
-## 4. Original full experiment suite
+The `spacecraft_sim` and compatibility target `spacecraft_sim_modular` use the same C runtime. The [source used for the earlier assessment](https://github.com/sunnatbek06/FreeRTOSproject/tree/1abe724835a4779390df2b0b9cc7e73e281a413e) is available for historical reproduction.
 
-```
-python3 scripts/run_matrix.py --executable build/spacecraft_sim --duration 60 --repetitions 3 --output results/full
-```
+## Experiment sets
 
-This executes E1-E9 three times sequentially, about 29-32 minutes including shutdown. Each run preserves CSV, stderr and a manifest. The CI revision uses three isolated repetition jobs, each executing all nine scenarios sequentially on one runner. Distinct repetitions may use different virtual machines; they are replications across runners rather than three repetitions on an invariant physical host. The earlier November 13 suite ran all 27 sequentially in one job.
-
-## 5. Supplementary CPU contention suite
-
-```
-python3 scripts/run_contention.py --executable build/spacecraft_sim --repetitions 3 --output results/contention
+```sh
+./build/spacecraft_tools matrix --duration 60 --repetitions 3 --output results/full
+./build/spacecraft_tools contention --repetitions 3 --output results/contention
+./build/spacecraft_tools review . results/review
 ```
 
-Six scenarios run for 15 seconds each, three repetitions, on one runner in repetition-major order. CPU demand is 40,000 us for C1-C5 and 20,000 us for C6. Telemetry doubles this demand during orbit insertion. Emergency interval is 100 ms. C1-C4 compare policies. C5 uses telemetry capacity 2. C6 reduces CPU demand. These additions expose competition that the original loop-only workload largely hides.
+The matrix executes E1–E9, saves raw logs and diagnostics, and writes a CSV manifest and summary. The contention suite runs six 15-second scenarios and saves a JSON manifest. Its first five cases request 40,000 microseconds of thread CPU time per command. Case C6 requests 20,000. In orbit insertion, telemetry processing requests twice the usual CPU time. Scenario settings and original comparisons are in the [experiment protocol](EXPERIMENTS.md).
 
-A single case can be reproduced with:
+The review tool uses the CMake executable from the build to extract only expected flat filenames from five archived ZIPs and hash those original archives. It rebuilds validation records and run, phase and pooled summaries in the selected output directory.
 
-```
-./build/spacecraft_sim --duration 15 --policy dynamic --service-us 40000 --emergency-interval 100 --run-id contention01 > events.csv 2> diagnostics.txt
-python3 scripts/validate_evidence.py events.csv diagnostics.txt --duration 15
-```
+## Read the measurements
 
-## 6. Reading output
+- Accepted and processed counts should agree when all queues drain. Counts labeled processed include messages that missed their deadlines.
+- A drop means the queue rejected an attempted enqueue. A logger loss means the evidence is incomplete and causes validation to fail.
+- Phase priority-update rows place the telemetry and command priorities in the latency and deadline columns. They do not contribute latency samples.
+- Windows and Linux use different host scheduling and CPU-time clocks. CPU time is requested work, while reported latency is measured with the FreeRTOS tick. Compare policies within the same host and workload.
+- Queue depth is sampled. Producer scheduling can change offered traffic under CPU load. A zero-tick latency falls below the tick resolution.
 
-Each event has run ID, relative kernel tick, phase, channel, event, depth, latency and deadline fields. Phase-control rows reuse latency/deadline fields for worker priorities. Only completed, handled and deadline_miss events belong in latency statistics. A zero-tick sample is below the observation resolution, not zero physical time.
-
-COUNTS `sent_*` means accepted into a queue, not all source attempts. Attempt count can be reconstructed only as accepted plus dropped. `processed_*` includes deadline misses. `dropped_log` must be zero. Remaining queue depths must all be zero. Do not average per-run p95 values and label the result a pooled p95; the report recomputes pooled values from raw samples and also reports run-level variation.
-
-## 7. Demonstration sequence
-
-Build and show the test result. Run the 9-second smoke case. Show the two phase transition rows and three priority updates in CSV. Show reconciled COUNTS. Run a 15-second CPU-demand case. Explain the difference between successfully processing a message and meeting its deadline. End with the report's limitations: source release delay, host jitter, coarse timing and absence of radio/hardware validation.
-
-## 8. Troubleshooting
-
-A missing compiler/CMake prevents build; install the packages above. A FetchContent download failure needs network access or a local kernel path. A failed trace validator needs inspection of CSV and stderr, not manual deletion of failing rows. Queue drops may be legitimate overload outcomes. Logger loss or accepted/completed mismatch invalidates complete latency analysis. A final artifact link can expire, so retain the local evidence archives and SHA256 manifest in this package.
+The [investor demo guide](INVESTOR_DEMO.md) covers the shorter demonstration and the generated browser dashboard.

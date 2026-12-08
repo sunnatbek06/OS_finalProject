@@ -1,49 +1,35 @@
-/* Workers own dequeued values until service and completion logging finish.
- * A deadline miss is still processed; counters reconcile independently of CSV. */
 #include "app_internal.h"
+
+static void process(unsigned channel, const char *name, unsigned deadline, const char *success) {
+  QueueHandle_t queue = app.queues[channel];
+  Message message;
+  while (xQueueReceive(queue, &message, portMAX_DELAY) == pdTRUE && !message.stop) {
+    if (channel == TELEMETRY) {
+      burn(app.config.stress * (message.phase == ORBIT_INSERTION ? 4u : 2u));
+      service(message.phase == ORBIT_INSERTION ? 2u : 1u);
+    } else if (channel == COMMAND) {
+      burn(app.config.stress * 2u);
+      service(1);
+    }
+    unsigned elapsed = (unsigned)(xTaskGetTickCount() - message.created);
+    ++app.counts[channel].processed;
+    logEvent(message.phase, name, elapsed > deadline ? "deadline_miss" : success,
+             (unsigned)uxQueueMessagesWaiting(queue), elapsed, deadline);
+  }
+  taskFinished();
+}
 
 void processTelemetry(void *arg) {
   (void)arg;
-  Message msg;
-  while(!atomic_load(&app.stopWorkers) || uxQueueMessagesWaiting(app.telemetryQ)) {
-    if(xQueueReceive(app.telemetryQ, &msg, pdMS_TO_TICKS(20)) == pdTRUE) {
-      burn(app.config.stress * (msg.phase == ORBIT_INSERTION ? 4u : 2u));
-      service(msg.phase == ORBIT_INSERTION ? 2u : 1u);
-      unsigned elapsed = (unsigned)(xTaskGetTickCount() - msg.created);
-      atomic_fetch_add(&app.doneT, 1);
-      logEvent(msg.phase, "telemetry", elapsed > 100 ? "deadline_miss" : "completed",
-               uxQueueMessagesWaiting(app.telemetryQ), elapsed, 100);
-    }
-  }
-  vTaskDelete(NULL);
+  process(TELEMETRY, "telemetry", 100, "completed");
 }
 
 void processCommand(void *arg) {
   (void)arg;
-  Message msg;
-  while(!atomic_load(&app.stopWorkers) || uxQueueMessagesWaiting(app.commandQ)) {
-    if(xQueueReceive(app.commandQ, &msg, pdMS_TO_TICKS(20)) == pdTRUE) {
-      burn(app.config.stress * 2u);
-      service(1u);
-      unsigned elapsed = (unsigned)(xTaskGetTickCount() - msg.created);
-      atomic_fetch_add(&app.doneC, 1);
-      logEvent(msg.phase, "command", elapsed > 80 ? "deadline_miss" : "completed",
-               uxQueueMessagesWaiting(app.commandQ), elapsed, 80);
-    }
-  }
-  vTaskDelete(NULL);
+  process(COMMAND, "command", 80, "completed");
 }
 
 void processEmergency(void *arg) {
   (void)arg;
-  Message msg;
-  while(!atomic_load(&app.stopWorkers) || uxQueueMessagesWaiting(app.emergencyQ)) {
-    if(xQueueReceive(app.emergencyQ, &msg, pdMS_TO_TICKS(20)) == pdTRUE) {
-      unsigned elapsed = (unsigned)(xTaskGetTickCount() - msg.created);
-      atomic_fetch_add(&app.doneE, 1);
-      logEvent(msg.phase, "emergency", elapsed > 20 ? "deadline_miss" : "handled",
-               uxQueueMessagesWaiting(app.emergencyQ), elapsed, 20);
-    }
-  }
-  vTaskDelete(NULL);
+  process(EMERGENCY, "emergency", 20, "handled");
 }

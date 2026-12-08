@@ -1,38 +1,53 @@
 #ifndef SPACECRAFT_APP_INTERNAL_H
 #define SPACECRAFT_APP_INTERNAL_H
+
 #include "config.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdint.h>
-#include <stdatomic.h>
 #include "FreeRTOS.h"
 #include "task.h"
 #include "queue.h"
 
 typedef enum { LAUNCH, ASCENT, ORBIT_INSERTION } Phase;
-/* Queues copy these records by value. Event strings are static literals. */
-typedef struct { TickType_t created; unsigned id; Phase phase; } Message;
+enum { TELEMETRY, COMMAND, EMERGENCY, CHANNEL_COUNT };
+enum { TELEMETRY_SOURCE, COMMAND_SOURCE, FAULT_SOURCE, PHASE_MANAGER, MONITOR, SOURCE_COUNT };
+
+typedef struct {
+  TickType_t created;
+  Phase phase;
+  int stop;
+} Message;
+
 typedef struct {
   TickType_t tick;
   Phase phase;
   const char *channel, *event;
   unsigned depth, latency, deadline;
 } Event;
-/* One process-wide mission. Handles/config/epoch are initialized before tasks
- * run. Mutable cross-task values are atomic; FreeRTOS owns queue locking. */
+
+typedef struct {
+  unsigned sent, processed, dropped;
+} ChannelCounts;
+
 typedef struct {
   AppConfig config;
-  QueueHandle_t telemetryQ, commandQ, emergencyQ, eventQ;
-  TaskHandle_t telemetryWorkerHandle, commandWorkerHandle;
-  atomic_int phaseNow, stopProducers, stopWorkers, stopLogger;
-  atomic_uint sentT, sentC, sentE, doneT, doneC, doneE;
-  atomic_uint dropT, dropC, dropE, dropLog;
+  FILE *output;
+  QueueHandle_t queues[CHANNEL_COUNT], eventQ;
+  TaskHandle_t workers[CHANNEL_COUNT], sources[SOURCE_COUNT], mission;
+  ChannelCounts counts[CHANNEL_COUNT];
+  Phase phase;
+  unsigned droppedEvents;
+  int outputError;
   TickType_t epoch;
 } App;
+
 extern App app;
 
-void logEvent(Phase p, const char *channel, const char *event,
-                     unsigned qdepth, unsigned latency, unsigned deadline);
+Phase currentPhase(void);
+void logEvent(Phase phase, const char *channel, const char *event,
+              unsigned depth, unsigned latency, unsigned deadline);
+void taskFinished(void);
 void burn(unsigned units);
 void service(unsigned multiplier);
 void produceTelemetry(void *arg);
@@ -45,6 +60,5 @@ void managePhase(void *arg);
 void monitorQueues(void *arg);
 void logToCsv(void *arg);
 void finishMission(void *arg);
-void create(TaskFunction_t fn, const char *name, UBaseType_t priority, TaskHandle_t *handle);
 int appRun(void);
 #endif

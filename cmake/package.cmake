@@ -1,0 +1,25 @@
+cmake_minimum_required(VERSION 3.20)
+
+get_filename_component(BUILD_DIR "${BUILD_DIR}" ABSOLUTE)
+set(destination "${BUILD_DIR}/package")
+file(MAKE_DIRECTORY "${destination}/bin")
+set(bin "${BUILD_DIR}")
+set(extension "")
+if(PLATFORM STREQUAL "windows")
+  set(bin "${BUILD_DIR}/${CONFIG}")
+  set(extension ".exe")
+endif()
+file(COPY "${bin}/spacecraft_sim${extension}" "${bin}/spacecraft_tools${extension}"
+  DESTINATION "${destination}/bin")
+file(COPY "${BUILD_DIR}/tests/${PLATFORM}/evidence/demo with spaces/"
+  DESTINATION "${destination}/demo")
+file(COPY "${CMAKE_CURRENT_LIST_DIR}/../docs/INVESTOR_DEMO.md" DESTINATION "${destination}")
+file(COPY "${BUILD_DIR}/FreeRTOS-LICENSE.md"
+  DESTINATION "${destination}"
+  FILE_PERMISSIONS OWNER_READ OWNER_WRITE GROUP_READ WORLD_READ)
+
+if(PLATFORM STREQUAL "linux")
+  execute_process(COMMAND "${CMAKE_COMMAND}" -E tar czf spacecraft-linux.tar.gz --format=gnutar
+    bin demo INVESTOR_DEMO.md FreeRTOS-LICENSE.md
+    WORKING_DIRECTORY "${destination}" COMMAND_ERROR_IS_FATAL ANY)
+endif()

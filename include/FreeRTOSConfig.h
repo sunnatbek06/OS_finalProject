@@ -6,7 +6,7 @@
 #define configUSE_TIME_SLICING 1
 #define configCPU_CLOCK_HZ ( ( unsigned long ) 1000000000UL )
 #define configTICK_RATE_HZ ( ( TickType_t ) 1000 )
-#define configMAX_PRIORITIES 7
+#define configMAX_PRIORITIES 8
 #define configMINIMAL_STACK_SIZE 256
 #define configTOTAL_HEAP_SIZE ( ( size_t ) ( 1024 * 1024 ) )
 #define configMAX_TASK_NAME_LEN 24
@@ -24,6 +24,7 @@
 #define configSUPPORT_DYNAMIC_ALLOCATION 1
 #define configSUPPORT_STATIC_ALLOCATION 0
 #define configUSE_TIMERS 0
+#define INCLUDE_vTaskSuspend 1
 #define INCLUDE_vTaskDelay 1
 #define INCLUDE_vTaskDelayUntil 1
 #define INCLUDE_vTaskPrioritySet 1
