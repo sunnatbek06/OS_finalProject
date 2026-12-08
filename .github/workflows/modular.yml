@@ -4,6 +4,14 @@ on:
     branches: [main, 'feature/**']
   pull_request:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Optional version tag to publish from main
+        type: string
+        required: false
+
+permissions:
+  contents: read
 
 jobs:
   native:
@@ -15,32 +23,76 @@ jobs:
           - platform: Linux
             runner: ubuntu-24.04
             suite: linux
+            package: spacecraft-linux.tar.gz
           - platform: Windows
             runner: windows-2022
             suite: windows
+            package: spacecraft-windows.zip
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 12
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - name: Export a clean source download
         run: |
           git archive --format=tar --prefix="source download/" --output=source.tar HEAD
           cmake -E tar xf source.tar
-      - name: Build and test the source download
-        run: cmake -DBUILD_DIR=build -P "source download/cmake/test.cmake"
-      - name: Package the simulator and demo
+      - name: Build, test, and capture presentation evidence
+        run: cmake -DBUILD_DIR=build -DPRESENTATION_RUNS=${{ github.ref == 'refs/heads/main' && '6' || '1' }} -P "source download/cmake/test.cmake"
+      - name: Package the simulator and evidence
         run: cmake -DBUILD_DIR=build -DCONFIG=Release -DPLATFORM=${{ matrix.suite }} -P "source download/cmake/package.cmake"
       - uses: actions/upload-artifact@v4
-        if: always()
         with:
           name: spacecraft-${{ matrix.suite }}
-          path: build/package/
-          if-no-files-found: ignore
+          path: build/package/${{ matrix.package }}
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: test-evidence-${{ matrix.suite }}
           path: |
+            build/package/demo/
+            build/presentation/
             build/tests/${{ matrix.suite }}/evidence/
+            build/CTest.log
             build/Testing/Temporary/LastTest.log
           if-no-files-found: ignore
+
+  release:
+    name: Publish tagged release
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      ((github.event_name == 'push' && contains(github.event.head_commit.message, '[publish v1.0.0]')) ||
+       (github.event_name == 'workflow_dispatch' && inputs.release_tag != ''))
+    needs: native
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RELEASE_TAG: ${{ inputs.release_tag || 'v1.0.0' }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release
+          pattern: spacecraft-*
+          merge-multiple: true
+      - name: Publish packages and SHA-256 checksums
+        working-directory: release
+        shell: bash
+        run: |
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          sha256sum spacecraft-linux.tar.gz spacecraft-windows.zip > SHA256SUMS.txt
+          cat > release-notes.md <<EOF_NOTES
+          Native x64 FreeRTOS spacecraft simulator for Ubuntu 24.04 and Windows Server 2022.
+
+          Each archive includes the executables, an offline dashboard at \`demo/index.html\`, and a presentation summary at \`evidence/summary.md\` with test logs and six repeated trials per policy.
+
+          [Native test run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)
+          EOF_NOTES
+          gh release create "$RELEASE_TAG" --target "$GITHUB_SHA" \
+            --title "FreeRTOS spacecraft simulator $RELEASE_TAG" --notes-file release-notes.md \
+            spacecraft-linux.tar.gz spacecraft-windows.zip SHA256SUMS.txt
+          test "$(gh api "repos/$GH_REPO/git/ref/tags/$RELEASE_TAG" --jq '.object.sha')" = "$GITHUB_SHA"
+          gh release view "$RELEASE_TAG" --json url,tagName,isDraft,assets \
+            --jq 'if .isDraft or (.assets | length) != 3 then error("Release is incomplete") else .url end'

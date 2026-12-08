@@ -12,6 +12,7 @@ extern const char metricsColumns[];
 extern const char summaryColumns[];
 
 int metricsAdd(Metrics *metrics, const TraceRow *row);
+int metricsByChannel(const Trace *trace, Metrics metrics[TRACE_CHANNELS]);
 double metricsPercentile(Metrics *metrics, double p);
 int metricsWrite(FILE *file, Metrics *metrics, unsigned percentDigits);
 void metricsFree(Metrics *metrics);

@@ -46,12 +46,7 @@ static void pageHeader(FILE *file) {
 
 static int renderScenario(FILE *file, const Scenario *scenario, const ScenarioRun *run) {
   Metrics metrics[TRACE_CHANNELS] = {{0}};
-  int good = 1;
-  for (size_t i = 0; good && i < run->trace.count; ++i) {
-    const TraceRow *row = &run->trace.rows[i];
-    int channel = traceChannel(row);
-    if (channel >= 0) good = metricsAdd(&metrics[channel], row);
-  }
+  int good = metricsByChannel(&run->trace, metrics);
 
   if (good) {
     static const char *const phases[] = {"Launch", "Ascent", "Orbit insertion"};

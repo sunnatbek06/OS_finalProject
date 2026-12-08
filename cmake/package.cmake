@@ -18,8 +18,15 @@ file(COPY "${BUILD_DIR}/FreeRTOS-LICENSE.md"
   DESTINATION "${destination}"
   FILE_PERMISSIONS OWNER_READ OWNER_WRITE GROUP_READ WORLD_READ)
 
+file(COPY "${BUILD_DIR}/presentation/" DESTINATION "${destination}/evidence")
+file(COPY "${BUILD_DIR}/tests/${PLATFORM}/evidence/" DESTINATION "${destination}/evidence/test-cases"
+  PATTERN "demo with spaces" EXCLUDE)
+
+set(package_files bin demo evidence INVESTOR_DEMO.md FreeRTOS-LICENSE.md)
 if(PLATFORM STREQUAL "linux")
   execute_process(COMMAND "${CMAKE_COMMAND}" -E tar czf spacecraft-linux.tar.gz --format=gnutar
-    bin demo INVESTOR_DEMO.md FreeRTOS-LICENSE.md
-    WORKING_DIRECTORY "${destination}" COMMAND_ERROR_IS_FATAL ANY)
+    ${package_files} WORKING_DIRECTORY "${destination}" COMMAND_ERROR_IS_FATAL ANY)
+else()
+  execute_process(COMMAND "${CMAKE_COMMAND}" -E tar cf spacecraft-windows.zip --format=zip
+    ${package_files} WORKING_DIRECTORY "${destination}" COMMAND_ERROR_IS_FATAL ANY)
 endif()

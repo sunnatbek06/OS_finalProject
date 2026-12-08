@@ -23,17 +23,19 @@ const Scenario contentionScenarios[6] = {
   {"C6_lower_demand", DYNAMIC, 1, 16, 100, 20000}
 };
 
-typedef struct {
-  char executable[PATH_CAP], output[PATH_CAP];
-  unsigned duration, repetitions, first;
-} ExperimentOptions;
+static const Scenario demoScenarios[] = {
+  {"dynamic_demo", DYNAMIC, 1, 4, 100, 40000},
+  {"static_demo", STATIC, 1, 4, 100, 40000}
+};
 
 static int parseOptions(ExperimentOptions *options, int argc, char **argv, const char *mode) {
   int matrix = !strcmp(mode, "matrix"), demo = !strcmp(mode, "demo");
-  const char *output = matrix ? "results/matrix" : demo ? "results/demo" : "results/contention";
+  int benchmark = !strcmp(mode, "benchmark");
+  const char *output = matrix ? "results/matrix" : demo ? "results/demo" :
+                       benchmark ? "results/benchmark" : "results/contention";
   const char *executable = NULL;
-  options->duration = matrix ? 60 : demo ? 9 : 15;
-  options->repetitions = demo ? 1 : 3;
+  options->duration = matrix ? 60 : (demo || benchmark) ? 9 : 15;
+  options->repetitions = demo ? 1 : benchmark ? 6 : 3;
   options->first = 1;
   for (int i = 0; i < argc; i += 2) {
     if (i + 1 == argc) return 0;
@@ -71,8 +73,8 @@ static int closeOutput(FILE *file) {
   return good;
 }
 
-static int runScenario(const ExperimentOptions *options, const Scenario *scenario,
-                       unsigned repetition, ScenarioRun *run) {
+int runScenario(const ExperimentOptions *options, const Scenario *scenario,
+                unsigned repetition, ScenarioRun *run) {
   char name[64], events[PATH_CAP], diagnostics[PATH_CAP];
   snprintf(run->id, sizeof run->id, "%s_r%u", scenario->name, repetition);
   snprintf(name, sizeof name, "%s.csv", run->id);
@@ -186,10 +188,6 @@ static int runContention(const ExperimentOptions *options) {
 }
 
 static int runDemo(const ExperimentOptions *options) {
-  static const Scenario scenarios[2] = {
-    {"dynamic_demo", DYNAMIC, 1, 4, 100, 40000},
-    {"static_demo", STATIC, 1, 4, 100, 40000}
-  };
   char report[PATH_CAP];
   if (!pathJoin(report, options->output, "index.html")) return 0;
   FILE *previous = fopen(report, "r");
@@ -202,9 +200,9 @@ static int runDemo(const ExperimentOptions *options) {
   }
 
   ScenarioRun runs[2] = {0};
-  int good = runScenario(options, &scenarios[0], 1, &runs[0]) &&
-             runScenario(options, &scenarios[1], 1, &runs[1]) &&
-             writeDashboard(options->output, scenarios, runs);
+  int good = runScenario(options, &demoScenarios[0], 1, &runs[0]) &&
+             runScenario(options, &demoScenarios[1], 1, &runs[1]) &&
+             writeDashboard(options->output, demoScenarios, runs);
   for (unsigned i = 0; i < 2; ++i) traceFree(&runs[i].trace);
   if (good) printf("Open %s in a web browser.\n", report);
   return good;
@@ -215,6 +213,7 @@ int runExperiments(int argc, char **argv, const char *mode) {
   if (!parseOptions(&options, argc, argv, mode)) return 2;
   if (!makeDirectories(options.output)) return 1;
   if (!strcmp(mode, "demo")) return runDemo(&options) ? 0 : 1;
+  if (!strcmp(mode, "benchmark")) return runBenchmark(&options, demoScenarios) ? 0 : 1;
   if (!strcmp(mode, "matrix")) return runMatrix(&options) ? 0 : 1;
   return runContention(&options) ? 0 : 1;
 }

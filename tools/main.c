@@ -10,6 +10,7 @@ static void usage(const char *program) {
          "         [--repetitions 1..20] [--repetition-start 1..20]\n"
          "  contention [--executable FILE] [--output DIR] [--repetitions 1..20]\n"
          "  demo [--executable FILE] [--output DIR]\n"
+         "  benchmark [--executable FILE] [--output DIR] [--repetitions 1..20]\n"
          "  review [REPOSITORY_ROOT [OUTPUT_DIRECTORY]]\n", program);
 }
 
@@ -58,7 +59,8 @@ int main(int argc, char **argv) {
     return checkSimulatorCli(argv[2], argc == 4 ? argv[3] : "results/cli") ? 0 : 1;
   if (!strcmp(mode, "review") && argc <= 4)
     return evidenceReview(argc >= 3 ? argv[2] : ".", argc == 4 ? argv[3] : "results/review") ? 0 : 1;
-  if (!strcmp(mode, "demo") || !strcmp(mode, "matrix") || !strcmp(mode, "contention")) {
+  if (!strcmp(mode, "demo") || !strcmp(mode, "matrix") ||
+      !strcmp(mode, "contention") || !strcmp(mode, "benchmark")) {
     int result = runExperiments(argc - 2, argv + 2, mode);
     if (result != 2) return result;
   }

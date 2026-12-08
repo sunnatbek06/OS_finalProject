@@ -26,6 +26,15 @@ int metricsAdd(Metrics *metrics, const TraceRow *row) {
   return 1;
 }
 
+int metricsByChannel(const Trace *trace, Metrics metrics[TRACE_CHANNELS]) {
+  for (size_t i = 0; i < trace->count; ++i) {
+    const TraceRow *row = &trace->rows[i];
+    int channel = traceChannel(row);
+    if (channel >= 0 && !metricsAdd(&metrics[channel], row)) return 0;
+  }
+  return 1;
+}
+
 static int compareUnsigned(const void *left, const void *right) {
   unsigned a = *(const unsigned *)left, b = *(const unsigned *)right;
   return (a > b) - (a < b);
