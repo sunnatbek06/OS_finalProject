@@ -31,7 +31,7 @@ execute_process(COMMAND "${CMAKE_CTEST_COMMAND}" --test-dir "${build_dir}" -C Re
 if(DEFINED PRESENTATION_RUNS)
   set(evidence_dir "${build_dir}/presentation")
   file(READ "${build_dir}/CTest.log" test_log)
-  string(REGEX MATCH "[0-9]+% tests passed, 0 tests failed out of [1-9][0-9]*" test_result "${test_log}")
+  string(REGEX MATCH "100% tests passed(, 0 tests failed)? out of [1-9][0-9]*" test_result "${test_log}")
   if(NOT test_result)
     message(FATAL_ERROR "The CTest log did not confirm a completed test suite.")
   endif()

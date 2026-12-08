@@ -28,7 +28,7 @@ Open `results/demo/index.html` in a browser to compare two fresh missions with d
 cmake -DPRESENTATION_RUNS=6 -P cmake/test.cmake
 ```
 
-Open `build/presentation/summary.md` after the tests and trials finish. It links the CTest logs, per-run metrics, and raw CSVs and diagnostics. Each host runs six trials per policy by default in this command. The policy run first alternates between trials under the same workload settings.
+Open `build/presentation/summary.md` after the tests and trials finish. It links the CTest logs, per-run metrics, and raw CSVs and diagnostics. This command runs six trials per policy on the same host. The policy run first alternates between trials under the same workload settings.
 
 ## Project reference
 

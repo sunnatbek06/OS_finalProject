@@ -18,7 +18,9 @@ file(COPY "${BUILD_DIR}/FreeRTOS-LICENSE.md"
   DESTINATION "${destination}"
   FILE_PERMISSIONS OWNER_READ OWNER_WRITE GROUP_READ WORLD_READ)
 
-file(COPY "${BUILD_DIR}/presentation/" DESTINATION "${destination}/evidence")
+if(IS_DIRECTORY "${BUILD_DIR}/presentation")
+  file(COPY "${BUILD_DIR}/presentation/" DESTINATION "${destination}/evidence")
+endif()
 file(COPY "${BUILD_DIR}/tests/${PLATFORM}/evidence/" DESTINATION "${destination}/evidence/test-cases"
   PATTERN "demo with spaces" EXCLUDE)
 
