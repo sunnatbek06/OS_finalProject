@@ -1,4 +1,4 @@
-# Documentation baseline for Rajbhandari Kusum
+# Documentation baseline 
 
 These documents introduce the FreeRTOS spacecraft communications project and give reports and presentations a shared description of the mission and its measurements.
 
